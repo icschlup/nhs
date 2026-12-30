@@ -1,0 +1,38 @@
+name: Home Assistant • NHS UPS (NUT + RWD)
+version: "0.18.2-rwd1"
+slug: nhs_rwd_bench
+description: NHS Premium 1500 VA • Monitoramento / Monitoring • Experimental RWD
+url: https://github.com/icschlup/nhs
+startup: system
+boot: manual
+arch: [aarch64]
+init: false
+uart: true
+udev: true
+usb: true
+ports:
+  3493/tcp: null
+options:
+  users: []
+  devices: []
+  mode: netserver
+  shutdown_host: false
+schema:
+  log_level: list(info|notice|warning|error|fatal)?
+  users:
+    - username: str
+      password: password
+      instcmds:
+        - list(nhs.rwd)
+      actions:
+        - str
+      upsmon: list(secondary)?
+  devices:
+    - name: str
+      driver: list(gamatronic)
+      port: str
+      powervalue: int?
+      config:
+        - str
+  mode: list(netserver)
+  shutdown_host: bool

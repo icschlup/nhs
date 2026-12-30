@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.tar.gz binary
+addon/gamatronic binary
+upstream/*.c -text
+upstream/*.h -text
+LICENSES/* -text

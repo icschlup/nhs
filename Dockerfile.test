@@ -1,0 +1,6 @@
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends python3 qemu-user libc6-arm64-cross && rm -rf /var/lib/apt/lists/*
+WORKDIR /sim
+COPY bench.py ./
+COPY --chmod=0755 addon/gamatronic ./
+ENTRYPOINT ["python3", "-u", "bench.py"]

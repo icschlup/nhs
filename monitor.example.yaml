@@ -1,0 +1,14 @@
+# PT: Substitua a senha e a porta antes de salvar. Mantenha o RWD desativado.
+# EN: Replace the password and serial path before saving. Leave RWD disabled.
+users:
+  - username: monitor
+    password: "REPLACE_WITH_A_UNIQUE_PRIVATE_PASSWORD"
+    instcmds: []
+    actions: []
+devices:
+  - name: NHS
+    driver: gamatronic
+    port: /dev/serial/by-id/REPLACE_WITH_YOUR_USB_DEVICE
+    config: []
+mode: netserver
+shutdown_host: false

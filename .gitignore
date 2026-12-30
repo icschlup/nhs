@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env*
+*.dpapi
+*.key
+*.log
+options.json
+secrets.yaml
+upsd.users
+upsmon.conf
+ups.conf
+*.zip

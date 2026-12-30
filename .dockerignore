@@ -1,0 +1,5 @@
+*
+!bench.py
+!addon/
+addon/*
+!addon/gamatronic
