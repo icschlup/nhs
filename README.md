@@ -4,7 +4,11 @@
 
 Complemento para **Home Assistant OS em ARM64** que monitora o nobreak NHS Premium 1500 VA pelo Network UPS Tools (NUT). A adaptação acrescenta ao driver `gamatronic` suporte experimental ao comando SEC `RWD`, que solicita uma interrupção temporizada da saída.
 
-> **Monitoramento verificado em equipamento real. RWD desabilitado por padrão e testado somente em simulador.** O comando pode cortar a saída imediatamente. Os 15 segundos correspondem ao tempo solicitado sem alimentação. O retorno físico ainda precisa ser comprovado.
+> **Monitoramento verificado em equipamento real. RWD desabilitado por padrão.** O ensaio físico na versão anterior não obteve confirmação do nobreak. A versão 0.09-nhs2 foi testada com respostas simuladas. O corte pode ser imediato e o retorno após 15 segundos não é garantido.
+
+## Diagnóstico sem corte
+
+Acrescente `nhs_rwd_diagnostic` à lista `config` do dispositivo e reinicie apenas o aplicativo. Preserve as opções existentes. Esse modo bloqueia o comando privado, inclusive se `nhs_rwd_enable` estiver presente. A linha `PREVIEW_NO_WRITE` mostra os bytes previstos, sem escrever RWD na serial. As leituras de monitoramento continuam. Mantenha `instcmds` e `actions` vazios. [Como interpretar os registros](DIAGNOSTICS.md).
 
 [Adicionar repositório ao Home Assistant](https://my.home-assistant.io/redirect/supervisor_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Ficschlup%2Fnhs)
 
@@ -26,7 +30,7 @@ O pacote não cria agendamentos de desligamento, botões de energia, alertas de 
 | Firmware | `PDVPR(PWM_KV30_0) V.27` |
 | Ligação | USB com porta serial virtual e protocolo SEC |
 | Base | Home Assistant Community App NUT 0.18.2, NUT 2.8.5 |
-| Driver | `gamatronic` 0.09 → 0.09-nhs1 |
+| Driver | `gamatronic` 0.09 → 0.09-nhs2 |
 
 O binário incluído é exclusivo para ARM64. O modelo comercial por si só não identifica o protocolo. Outras revisões, especialmente equipamentos com protocolo binário NHS, podem precisar de outro driver.
 
@@ -38,7 +42,7 @@ O binário incluído é exclusivo para ARM64. O modelo comercial por si só não
 4. Em **Configurações → Sistema → Hardware**, identifique a porta serial do nobreak. Prefira o caminho estável em `/dev/serial/by-id/`. Copie o [exemplo de monitoramento](monitor.example.yaml) para as opções e substitua o caminho e a senha. Preserve os limites que você já validou para sua bateria.
 5. Antes de iniciar, pause o watchdog e as rotinas que reiniciam o servidor NUT anterior. Pare o complemento anterior e desligue seu início automático. Apenas um driver pode controlar a serial por vez.
 6. Inicie o novo complemento. Aguarde a leitura inicial. Em **Configurações → Dispositivos e serviços**, adicione **Network UPS Tools (NUT)** ou reconfigure a entrada existente. Use o nome de host exibido pelo Supervisor para esta instalação, porta `3493` e o usuário configurado. O prefixo do host depende de como o pacote foi instalado.
-7. Confirme no log a versão `0.09-nhs1`. Confira duas atualizações de tensão e compare a bateria e o estado com o painel do nobreak. Confira a reconexão dos clientes. Só então ative o início automático e o watchdog e redirecione as rotinas de recuperação ao novo aplicativo.
+7. Confirme no log a versão `0.09-nhs2`. Confira duas atualizações de tensão e compare a bateria e o estado com o painel do nobreak. Confira a reconexão dos clientes. Só então ative o início automático e o watchdog e redirecione as rotinas de recuperação ao novo aplicativo.
 
 **Instalação local alternativa.** Extraia o pacote completo, copie apenas o conteúdo de [addon](addon) para uma pasta própria no compartilhamento de aplicativos locais e atualize a loja. Escolha um único método de instalação. A instalação local foi validada em um HA real.
 

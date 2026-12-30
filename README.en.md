@@ -4,7 +4,11 @@
 
 A **Home Assistant OS app for ARM64** that monitors the NHS Premium 1500 VA UPS through Network UPS Tools (NUT). This adaptation adds experimental support for the SEC `RWD` command to the `gamatronic` driver. RWD requests a timed interruption of the UPS output.
 
-> **Monitoring verified on physical hardware. RWD disabled by default and tested only in simulation.** Output may drop immediately. The 15 seconds specify the requested time without power. Physical power restoration remains unverified.
+> **Monitoring verified on physical hardware. RWD disabled by default.** A hardware attempt with the previous version received no confirmed acknowledgement. Version 0.09-nhs2 was tested with simulated responses. Output may drop immediately and restoration after 15 seconds is not guaranteed.
+
+## Diagnostics without an output cycle
+
+Append `nhs_rwd_diagnostic` to the device's `config` list and restart only the app. Keep existing options. This mode blocks the private command even when `nhs_rwd_enable` is present. The `PREVIEW_NO_WRITE` line shows the intended bytes without writing RWD to the serial port. Monitoring queries continue. Keep `instcmds` and `actions` empty. [Interpreting logs](DIAGNOSTICS.md).
 
 [Add this repository to Home Assistant](https://my.home-assistant.io/redirect/supervisor_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Ficschlup%2Fnhs)
 
@@ -26,7 +30,7 @@ This package does not install shutdown schedules, power buttons, Telegram notifi
 | Firmware | `PDVPR(PWM_KV30_0) V.27` |
 | Connection | USB virtual serial port, SEC protocol |
 | Base | Home Assistant Community App NUT 0.18.2, NUT 2.8.5 |
-| Driver | `gamatronic` 0.09 → 0.09-nhs1 |
+| Driver | `gamatronic` 0.09 → 0.09-nhs2 |
 
 The included binary targets ARM64 only. The product name alone does not identify the protocol. Other revisions, especially units speaking the NHS binary protocol, may require a different driver.
 
@@ -38,7 +42,7 @@ The included binary targets ARM64 only. The product name alone does not identify
 4. Under **Settings → System → Hardware**, find the serial port. Prefer a stable `/dev/serial/by-id/` path. Copy the [monitoring example](monitor.example.yaml) into the app options and replace the path and password. Preserve your previously verified battery thresholds.
 5. Pause any watchdog or recovery automation that starts the previous NUT server. Stop that app and disable its automatic startup. Only one driver can own the serial interface at a time.
 6. Start the new app and allow initial polling to finish. Under **Settings → Devices & services**, add **Network UPS Tools (NUT)** or reconfigure the existing entry. Enter the hostname displayed by Supervisor for your installation, port `3493` and your configured account. The hostname prefix depends on the installation method.
-7. Look for `0.09-nhs1` in the logs. Watch two voltage updates and compare battery and utility status with the UPS display. Check remote clients. Then enable automatic startup and the watchdog and point any recovery automations at the new app.
+7. Look for `0.09-nhs2` in the logs. Watch two voltage updates and compare battery and utility status with the UPS display. Check remote clients. Then enable automatic startup and the watchdog and point any recovery automations at the new app.
 
 **Local installation.** Extract the complete package, copy only the contents of [addon](addon) into a dedicated directory in the local apps share and refresh the store. Choose one installation method. The local installation was validated on a physical HA system.
 

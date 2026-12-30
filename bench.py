@@ -14,7 +14,7 @@ fixture = dict(MAN='NHS Sistemas de Energia', MOD='PREMIUM 1500 VA',
     ST4='0,0,0,0', ST5=','.join(['0']*15), ST1='0,0,0,00000,999,100,0136,0004,,',
     ST2='000,1,600,2102,,,,,,,,,,', ST3='0,600,1,2139,0012,00179,020,,,,,,,,')
 
-def run(root, enabled, ack):
+def run(root, enabled, ack, expected):
     master, slave = pty.openpty()
     values = fixture.copy()
     writes, errors = [], []
@@ -39,12 +39,18 @@ def run(root, enabled, ack):
                     if ack != b'no-cr': response += b'\r'
                 else:
                     writes.append(frame)
-                    response = b'^1' if ack == b'no-cr' else ack
+                    if ack == b'split':
+                        os.write(master, b'^')
+                        time.sleep(.035)
+                        response = b'1'
+                    else:
+                        response = b'^1' if ack == b'no-cr' else ack
                 os.write(master, response)
     name = os.ttyname(slave)
     assert name.startswith('/dev/pts/')
     (root/'ups.conf').write_text('[SIM]\ndriver = gamatronic\nport = '+name+'\n'+
-                                  ('nhs_rwd_enable\n' if enabled else ''))
+                                  ('nhs_rwd_enable\n' if enabled else '') +
+                                  ('nhs_rwd_diagnostic\n' if expected == 'PREVIEW' else ''))
     env = dict(os.environ, NUT_CONFPATH=str(root), NUT_STATEPATH=str(root), NUT_ALTPIDPATH=str(root))
     p = subprocess.Popen(['qemu-aarch64','-L','/usr/aarch64-linux-gnu','./gamatronic',
         '-F','-u','root','-a','SIM'], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -67,7 +73,8 @@ def run(root, enabled, ack):
                 if line.startswith(b'DUMPDONE'): break
                 lines.append(line)
             assert any(b'ups.status "OL"' in x for x in lines), lines
-            assert any(b'ADDCMD nhs.rwd' in x for x in lines) == enabled
+            exposed = enabled and expected != 'PREVIEW'
+            assert any(b'ADDCMD nhs.rwd' in x for x in lines) == exposed
             assert not writes
             def request(param='confirm-15'):
                 s.sendall(('INSTCMD nhs.rwd '+param+' TRACKING bench\n').encode())
@@ -75,7 +82,7 @@ def run(root, enabled, ack):
                     result = f.readline()
                     assert result
                     if result.startswith(b'TRACKING bench '): return int(result.split()[2])
-            if not enabled:
+            if not exposed:
                 assert request() == 2 and not writes
             else:
                 assert request('') == 2 and request('confirm-0') == 2
@@ -85,11 +92,24 @@ def run(root, enabled, ack):
                     values[key] = bad
                     assert request() != 0 and not writes, key
                     values[key] = fixture[key]
-                assert request() == (0 if ack in (b'^1',b'no-cr') else 3)
+                assert request() == (0 if expected == 'ACK' else 3)
                 assert request() == 2
                 assert writes == [b'^S005RWD15'], writes
             assert not errors, errors
-            print('PASS', 'disabled' if not enabled else repr(ack), len(writes), 'simulated frames')
+            p.terminate()
+            logs = p.communicate(timeout=6)[0].decode()
+            assert '0.09-nhs2' in logs
+            if exposed:
+                assert 'NHS2 result='+expected+' first_ms=' in logs, logs
+                assert 'NHS2 TX bytes=10 ascii=[^S005RWD15] hex=5E533030355257443135' in logs
+                raw = b'^1' if ack in (b'split', b'no-cr') else ack
+                assert 'NHS2 RX bytes='+str(len(raw))+' ' in logs
+                assert 'hex='+raw.hex().upper()+'\n' in logs, logs
+                assert 'elapsed_ms=' in logs and 'retry=no' in logs
+            else:
+                assert 'NHS2 TX' not in logs
+                assert ('PREVIEW_NO_WRITE' in logs) == (expected == 'PREVIEW')
+            print('PASS', expected, repr(ack)[:20], len(writes), 'simulated frames')
     except BaseException:
         p.kill()
         print(p.communicate()[0].decode()[-900:])
@@ -101,6 +121,11 @@ def run(root, enabled, ack):
         worker.join(timeout=1)
         os.close(master)
 
-for enabled, ack in [(False,b'^1'),(True,b'^1'),(True,b'^0'),(True,b''),(True,b'no-cr')]:
+cases = [(False,b'', 'DISABLED'), (True,b'', 'PREVIEW'), (False,b'', 'PREVIEW'),
+         (True,b'^1','ACK'), (True,b'^0','NAK'), (True,b'','TIMEOUT'),
+         (True,b'^1\r\n','ACK'), (True,b'^','PARTIAL'), (True,b'\x00\xff','UNEXPECTED'),
+         (True,b'^1extra','UNEXPECTED'), (True,b'split','ACK'),
+         (True,b'X'*64,'RX_LIMIT'), (True,b'no-cr','ACK')]
+for enabled, ack, expected in cases:
     with tempfile.TemporaryDirectory() as folder:
-        run(Path(folder), enabled, ack)
+        run(Path(folder), enabled, ack, expected)

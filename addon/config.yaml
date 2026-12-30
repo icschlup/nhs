@@ -1,5 +1,5 @@
 name: Home Assistant • NHS UPS (NUT + RWD)
-version: "0.18.2-rwd1"
+version: "0.18.2-rwd2"
 slug: nhs_rwd_bench
 description: NHS Premium 1500 VA • Monitoramento / Monitoring • Experimental RWD
 url: https://github.com/icschlup/nhs

@@ -16,7 +16,8 @@ def insert(marker, addition):
 
 insert("static void addquery(", Path(__file__).with_name("rwd.inc").read_text())
 insert('\tdstate_addcmd("shutdown.return");', '''
-    if (testvar("nhs_rwd_enable") && nhs_identity()) {
+    nhs_preview();
+    if (nhs_enabled() && nhs_identity()) {
         dstate_addcmd("nhs.rwd");
     }''')
 insert('\tif (!strcasecmp(cmdname, "shutdown.return")) {', '''
@@ -25,5 +26,6 @@ insert('\tif (!strcasecmp(cmdname, "shutdown.return")) {', '''
     }
 ''')
 insert("\t/* allow '-x xyzzy' */", '''
-    addvar(VAR_FLAG, "nhs_rwd_enable", "Opt in to NHS output cycle for bench testing");''')
-path.write_text(src.replace('"0.09"', '"0.09-nhs1"'))
+    addvar(VAR_FLAG, "nhs_rwd_enable", "Opt in to NHS output cycle for bench testing");
+    addvar(VAR_FLAG, "nhs_rwd_diagnostic", "Log RWD preview and block RWD writes");''')
+path.write_text(src.replace('"0.09"', '"0.09-nhs2"'))
